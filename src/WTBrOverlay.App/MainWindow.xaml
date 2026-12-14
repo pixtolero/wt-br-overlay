@@ -1,0 +1,21 @@
+<Window x:Class="WTBrOverlay.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WT BR Overlay" Width="270" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        Left="60" Top="60">
+    <Border x:Name="Panel" Background="#E60E1116" CornerRadius="10" Padding="14,10,14,8"
+            BorderBrush="#26FFFFFF" BorderThickness="1"
+            MouseLeftButtonDown="Panel_MouseLeftButtonDown">
+        <StackPanel>
+            <TextBlock Text="WAR THUNDER · BATTLE RATING" FontSize="10" FontWeight="SemiBold"
+                       Foreground="#FF7C8BA0" />
+            <TextBlock Text="{Binding OverallText}" FontSize="26" FontWeight="Bold"
+                       Foreground="#FFF2F7FC" Margin="0,2,0,6" />
+            <TextBlock Text="{Binding EnemyLine}" FontSize="13" Foreground="#FFFF9D87" Margin="0,1" />
+            <TextBlock Text="{Binding AllyLine}" FontSize="13" Foreground="#FF8FC7FF" Margin="0,1" />
+            <TextBlock Text="{Binding StatusLine}" FontSize="10" Foreground="#FF66748A" Margin="0,6,0,0" />
+        </StackPanel>
+    </Border>
+</Window>
