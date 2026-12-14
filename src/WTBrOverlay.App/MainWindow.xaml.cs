@@ -1,0 +1,283 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using WTBrOverlay.App.Services;
+using WTBrOverlay.App.ViewModels;
+using WTBrOverlay.App.Windows;
+using WTBrOverlay.Core.BattleRating;
+using WTBrOverlay.Core.Models;
+using WTBrOverlay.Core.Settings;
+using WinForms = System.Windows.Forms;
+
+namespace WTBrOverlay.App;
+
+public partial class MainWindow : Window
+{
+    private const int GWL_EXSTYLE = -20;
+    private const int WS_EX_TRANSPARENT = 0x20;
+    private const int WS_EX_NOACTIVATE = 0x08000000;
+    private const int WM_HOTKEY = 0x0312;
+    private const uint MOD_ALT = 0x1;
+    private const uint MOD_CONTROL = 0x2;
+    private const uint VK_B = 0x42;
+    private const uint VK_E = 0x45;
+    private const int HotkeyToggle = 1;
+    private const int HotkeyEdit = 2;
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+    private readonly OverlayViewModel _vm = new();
+    private readonly OverlaySettings _settings;
+    private BattlePoller? _poller;
+    private WinForms.NotifyIcon? _tray;
+    private HwndSource? _source;
+    private PlayersWindow? _playersWindow;
+    private bool _editMode;
+    private bool _overlayVisible = true;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        DataContext = _vm;
+        _settings = SettingsStore.Load();
+        Left = _settings.Left;
+        Top = _settings.Top;
+        Opacity = Math.Clamp(_settings.Opacity, 0.2, 1.0);
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        _source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
+        _source?.AddHook(WndProc);
+        RegisterHotkeys();
+        ApplyClickThrough(true);
+        StartPoller();
+        CreateTrayIcon();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _settings.Left = Left;
+        _settings.Top = Top;
+        SettingsStore.Save(_settings);
+
+        if (_poller is not null)
+        {
+            _poller.Updated -= OnSummaryUpdated;
+            _poller.Dispose();
+            _poller = null;
+        }
+
+        if (_source is not null)
+        {
+            _source.RemoveHook(WndProc);
+            _source = null;
+        }
+
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero)
+        {
+            UnregisterHotKey(hwnd, HotkeyToggle);
+            UnregisterHotKey(hwnd, HotkeyEdit);
+        }
+
+        if (_tray is not null)
+        {
+            _tray.Visible = false;
+            _tray.Dispose();
+            _tray = null;
+        }
+
+        _playersWindow?.Close();
+        base.OnClosed(e);
+    }
+
+    private void RegisterHotkeys()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        RegisterHotKey(hwnd, HotkeyToggle, MOD_CONTROL | MOD_ALT, VK_B);
+        RegisterHotKey(hwnd, HotkeyEdit, MOD_CONTROL | MOD_ALT, VK_E);
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_HOTKEY)
+        {
+            switch (wParam.ToInt32())
+            {
+                case HotkeyToggle:
+                    ToggleOverlay();
+                    handled = true;
+                    break;
+                case HotkeyEdit:
+                    ToggleEditMode();
+                    handled = true;
+                    break;
+            }
+        }
+
+        return IntPtr.Zero;
+    }
+
+    private void ToggleOverlay()
+    {
+        _overlayVisible = !_overlayVisible;
+        if (_overlayVisible)
+        {
+            Show();
+        }
+        else
+        {
+            Hide();
+        }
+    }
+
+    private void ToggleEditMode()
+    {
+        _editMode = !_editMode;
+        ApplyClickThrough(!_editMode);
+        Panel.BorderBrush = new SolidColorBrush(_editMode
+            ? System.Windows.Media.Color.FromArgb(0xFF, 0xD8, 0x8A, 0x2E)
+            : System.Windows.Media.Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
+    }
+
+    private void ApplyClickThrough(bool clickThrough)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var ex = GetWindowLong(hwnd, GWL_EXSTYLE);
+        if (clickThrough)
+        {
+            ex |= WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
+        }
+        else
+        {
+            ex &= ~WS_EX_TRANSPARENT;
+        }
+
+        SetWindowLong(hwnd, GWL_EXSTYLE, ex);
+    }
+
+    private void Panel_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_editMode)
+        {
+            return;
+        }
+
+        try
+        {
+            DragMove();
+        }
+        catch (InvalidOperationException)
+        {
+        }
+
+        _settings.Left = Left;
+        _settings.Top = Top;
+        SettingsStore.Save(_settings);
+    }
+
+    private void StartPoller()
+    {
+        BrDatabase db;
+        try
+        {
+            db = BrDatabase.LoadFromFile(SettingsStore.ResolveBrDbPath());
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            db = new BrDatabase();
+        }
+
+        _poller = new BattlePoller(db, _settings, GameLogLocator.Detect(_settings.GameLogPath));
+        _poller.Updated += OnSummaryUpdated;
+    }
+
+    private void OnSummaryUpdated(BattleSummary summary)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            _vm.Update(summary);
+            Opacity = summary.HasData || _settings.ShowWhenWaiting
+                ? Math.Clamp(_settings.Opacity, 0.2, 1.0)
+                : 0.15;
+            _playersWindow?.Update(summary);
+        });
+    }
+
+    private void CreateTrayIcon()
+    {
+        var menu = new WinForms.ContextMenuStrip();
+        menu.Items.Add("Afficher / masquer (Ctrl+Alt+B)", null, (_, _) => Dispatcher.Invoke(ToggleOverlay));
+        menu.Items.Add("Mode déplacement (Ctrl+Alt+E)", null, (_, _) => Dispatcher.Invoke(ToggleEditMode));
+        menu.Items.Add(new WinForms.ToolStripSeparator());
+        menu.Items.Add("Liste des joueurs", null, (_, _) => Dispatcher.Invoke(ShowPlayers));
+        menu.Items.Add("Dump débogage (bureau)", null, (_, _) => Dispatcher.Invoke(DumpDebug));
+        menu.Items.Add(new WinForms.ToolStripSeparator());
+        menu.Items.Add("Quitter", null, (_, _) => Dispatcher.Invoke(Close));
+
+        _tray = new WinForms.NotifyIcon
+        {
+            Icon = System.Drawing.SystemIcons.Application,
+            Text = "WT BR Overlay",
+            Visible = true,
+            ContextMenuStrip = menu,
+        };
+        _tray.DoubleClick += (_, _) => Dispatcher.Invoke(ToggleOverlay);
+    }
+
+    private void ShowPlayers()
+    {
+        if (_playersWindow is null)
+        {
+            _playersWindow = new PlayersWindow();
+            _playersWindow.Update(_poller?.Latest ?? BattleSummary.Empty);
+        }
+
+        _playersWindow.Show();
+        _playersWindow.Activate();
+    }
+
+    private void DumpDebug()
+    {
+        try
+        {
+            var dir = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+            var raw = _poller?.LastRawJson;
+            if (!string.IsNullOrEmpty(raw))
+            {
+                File.WriteAllText(Path.Combine(dir, "wtbr-dump-map_obj.json"), raw);
+            }
+
+            var samples = _poller?.GameLogSamples;
+            if (samples is { Count: > 0 })
+            {
+                File.WriteAllLines(Path.Combine(dir, "wtbr-dump-gamelog.txt"), samples);
+            }
+
+            _tray?.ShowBalloonTip(2000, "WT BR Overlay", "Fichiers de débogage écrits sur le bureau.", WinForms.ToolTipIcon.Info);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+}

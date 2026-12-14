@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "note": "Base locale de battle rating. 'classes' : estimation par classe d'unite (typical = valeur affichee, min/max = fourchette reelle de la classe). 'vehicles' : BR exact par identifiant de vehicule (tels qu'emis dans game.log) - complete ce fichier avec le dump de debogage. Format BR War Thunder : un decimal, ex. 5.7.",
+  "classes": {
+    "light vehicle": { "min": 1.0, "max": 6.3, "typical": 3.0 },
+    "armored car": { "min": 1.0, "max": 9.0, "typical": 4.7 },
+    "light tank": { "min": 1.0, "max": 9.3, "typical": 4.7 },
+    "medium tank": { "min": 1.0, "max": 11.7, "typical": 6.3 },
+    "heavy tank": { "min": 1.0, "max": 10.7, "typical": 6.7 },
+    "tank destroyer": { "min": 1.0, "max": 11.7, "typical": 6.3 },
+    "spaa": { "min": 1.0, "max": 12.0, "typical": 7.0 },
+    "tank": { "min": 1.0, "max": 11.7, "typical": 6.0 },
+    "fighter": { "min": 1.0, "max": 12.0, "typical": 6.0 },
+    "bomber": { "min": 1.0, "max": 8.0, "typical": 4.0 },
+    "assault": { "min": 1.0, "max": 8.0, "typical": 4.3 },
+    "aircraft": { "min": 1.0, "max": 12.0, "typical": 6.0 },
+    "helicopter": { "min": 8.0, "max": 12.0, "typical": 10.3 },
+    "torpedo boat": { "min": 1.0, "max": 3.7, "typical": 2.3 },
+    "gun boat": { "min": 1.0, "max": 3.3, "typical": 2.0 },
+    "barge": { "min": 1.0, "max": 2.0, "typical": 1.3 },
+    "destroyer": { "min": 2.7, "max": 5.7, "typical": 4.0 },
+    "light cruiser": { "min": 3.7, "max": 6.0, "typical": 5.0 },
+    "heavy cruiser": { "min": 5.0, "max": 7.0, "typical": 6.0 },
+    "battleship": { "min": 6.3, "max": 7.7, "typical": 7.0 },
+    "submarine": { "min": 6.0, "max": 8.0, "typical": 7.0 },
+    "ship": { "min": 1.0, "max": 7.7, "typical": 4.3 }
+  },
+  "vehicles": {
+    "ussr_t_34_85": { "br": 5.7, "name": "T-34-85" },
+    "ussr_is_2": { "br": 5.7, "name": "IS-2" },
+    "germ_pz_kpfw_panther": { "br": 5.7, "name": "Panther" },
+    "germ_pz_kpfw_tiger_h1": { "br": 5.7, "name": "Tiger H1" },
+    "us_m4a2_76_w": { "br": 5.7, "name": "M4A2 (76) W Sherman" }
+  }
+}

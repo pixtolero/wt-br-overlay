@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>WTBrOverlay</AssemblyName>
+    <RootNamespace>WTBrOverlay.App</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WTBrOverlay.Core\WTBrOverlay.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="brdb.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
