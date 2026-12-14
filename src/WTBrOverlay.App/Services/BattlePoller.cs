@@ -22,7 +22,7 @@ public sealed class BattlePoller : IDisposable
 
     public BattleSummary Latest { get; private set; } = BattleSummary.Empty;
     public string? LastRawJson => _lastRawJson;
-    public IReadOnlyList<string> GameLogSamples => _logWatcher?.RecentLines ?? [];
+    public IReadOnlyList<string> GameLogSamples => _logWatcher?.RecentLines ?? new List<string>();
 
     public BattlePoller(BrDatabase db, OverlaySettings settings, string? gameLogPath)
     {

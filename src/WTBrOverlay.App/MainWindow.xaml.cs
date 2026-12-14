@@ -151,8 +151,8 @@ public partial class MainWindow : Window
         _editMode = !_editMode;
         ApplyClickThrough(!_editMode);
         Panel.BorderBrush = new SolidColorBrush(_editMode
-            ? Color.FromArgb(0xFF, 0xD8, 0x8A, 0x2E)
-            : Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
+            ? System.Windows.Media.Color.FromArgb(0xFF, 0xD8, 0x8A, 0x2E)
+            : System.Windows.Media.Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
     }
 
     private void ApplyClickThrough(bool clickThrough)
