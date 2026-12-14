@@ -74,6 +74,7 @@ public sealed class BattlePoller : IDisposable
                 if (!summary.HasData)
                 {
                     summary.StatusDetail = $"API OK — {snapshot.Objects.Count} objets, 0 unité joueur";
+                    LogReceivedCombinations(snapshot.Objects);
                 }
 
                 if (summary.HasData != _lastHasData || summary.Players.Count != _lastPlayerCount)
@@ -99,6 +100,23 @@ public sealed class BattlePoller : IDisposable
                 Updated?.Invoke(Latest);
             }
         }
+    }
+
+    private string? _lastComboSignature;
+
+    private void LogReceivedCombinations(IReadOnlyList<MapObject> objects)
+    {
+        var signature = string.Join(" | ", objects
+            .GroupBy(o => $"{o.Player}/{o.Color}/{o.Type}/{o.Icon}/{(string.IsNullOrWhiteSpace(o.Actor) ? "sans-pseudo" : "pseudo:" + o.Actor)}")
+            .Select(g => $"{g.Key}×{g.Count()}")
+            .OrderBy(s => s, StringComparer.Ordinal));
+        if (signature == _lastComboSignature)
+        {
+            return;
+        }
+
+        _lastComboSignature = signature;
+        Log.Info("Combinaisons reçues : " + signature);
     }
 
     public void Dispose()
