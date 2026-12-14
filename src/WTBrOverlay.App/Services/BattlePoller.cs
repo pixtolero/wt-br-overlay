@@ -32,7 +32,7 @@ public sealed class BattlePoller : IDisposable
 
         if (settings.EnableGameLog && gameLogPath is not null)
         {
-            var patterns = settings.GameLogPatterns is { Count: > 0 }
+            IEnumerable<string> patterns = settings.GameLogPatterns is { Count: > 0 }
                 ? settings.GameLogPatterns
                 : GameLogWatcher.DefaultPatterns;
             _logWatcher = new GameLogWatcher(gameLogPath, patterns);
