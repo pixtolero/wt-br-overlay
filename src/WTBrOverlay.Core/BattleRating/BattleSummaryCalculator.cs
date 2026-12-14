@@ -16,7 +16,7 @@ public static class BattleSummaryCalculator
             }
 
             var estimate = resolver.ResolveFor(o);
-            var key = (o.Team, o.Actor.Trim());
+            var key = (Team: o.Team, Actor: o.Actor.Trim());
             if (!best.TryGetValue(key, out var prev) || IsBetter(estimate, prev.Estimate))
             {
                 best[key] = new PlayerRating
