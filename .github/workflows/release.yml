@@ -1,0 +1,32 @@
+name: release
+
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish single-file exe
+        run: dotnet publish src/WTBrOverlay.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+
+      - name: Zip (exe + brdb.json)
+        shell: pwsh
+        run: Compress-Archive -Path publish/* -DestinationPath WTBrOverlay-win-x64.zip -Force
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: gh release create "${{ github.ref_name }}" WTBrOverlay-win-x64.zip --title "${{ github.ref_name }}" --generate-notes --prerelease
