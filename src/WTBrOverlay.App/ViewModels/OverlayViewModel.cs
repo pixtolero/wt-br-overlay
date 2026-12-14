@@ -22,7 +22,9 @@ public sealed class OverlayViewModel : ViewModelBase
             OverallText = "—";
             EnemyLine = "Ennemis —";
             AllyLine = "Alliés —";
-            StatusLine = "En attente d'une bataille…";
+            StatusLine = string.IsNullOrWhiteSpace(s.StatusDetail)
+                ? "En attente d'une bataille…"
+                : s.StatusDetail;
             return;
         }
 

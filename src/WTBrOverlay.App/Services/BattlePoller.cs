@@ -1,6 +1,7 @@
 using WTBrOverlay.Core.Api;
 using WTBrOverlay.Core.BattleRating;
 using WTBrOverlay.Core.GameLog;
+using WTBrOverlay.Core.Logging;
 using WTBrOverlay.Core.Models;
 using WTBrOverlay.Core.Settings;
 
@@ -17,6 +18,8 @@ public sealed class BattlePoller : IDisposable
     private readonly Task _loop;
     private DateTime _lastSuccessUtc;
     private string? _lastRawJson;
+    private bool _lastHasData;
+    private int _lastPlayerCount = -1;
 
     public event Action<BattleSummary>? Updated;
 
@@ -40,6 +43,7 @@ public sealed class BattlePoller : IDisposable
         }
 
         _loop = Task.Run(() => RunAsync(_cts.Token));
+        Log.Info($"Poller démarré (api={_api.BaseUrl}, intervalle={_settings.PollIntervalMs} ms, gameLog={gameLogPath ?? "non trouvé"})");
     }
 
     private async Task RunAsync(CancellationToken ct)
@@ -67,12 +71,31 @@ public sealed class BattlePoller : IDisposable
                 _lastRawJson = snapshot.RawJson;
                 _lastSuccessUtc = DateTime.UtcNow;
                 var summary = BattleSummaryCalculator.Summarize(snapshot.Objects, _resolver);
+                if (!summary.HasData)
+                {
+                    summary.StatusDetail = $"API OK — {snapshot.Objects.Count} objets, 0 unité joueur";
+                }
+
+                if (summary.HasData != _lastHasData || summary.Players.Count != _lastPlayerCount)
+                {
+                    Log.Info(summary.HasData
+                        ? $"Bataille : {summary.Players.Count} joueurs, {summary.UnknownCount} BR inconnus"
+                        : "Aucune unité joueur dans les données de la carte");
+                    _lastHasData = summary.HasData;
+                    _lastPlayerCount = summary.Players.Count;
+                }
+
                 Latest = summary;
                 Updated?.Invoke(summary);
             }
             else if (Latest.HasData && (DateTime.UtcNow - _lastSuccessUtc).TotalSeconds > 5)
             {
-                Latest = BattleSummary.Empty;
+                Latest = new BattleSummary
+                {
+                    StatusDetail = $"Jeu injoignable — {_api.LastFailureReason ?? "raison inconnue"}",
+                };
+                _lastHasData = false;
+                _lastPlayerCount = -1;
                 Updated?.Invoke(Latest);
             }
         }

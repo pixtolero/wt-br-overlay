@@ -9,7 +9,7 @@ public sealed class OverlaySettings
     public double Opacity { get; set; } = 1.0;
     public bool ShowWhenWaiting { get; set; } = true;
     public int PollIntervalMs { get; set; } = 1000;
-    public string ApiBaseUrl { get; set; } = "http://localhost:8111";
+    public string ApiBaseUrl { get; set; } = "http://127.0.0.1:8111";
     public bool EnableGameLog { get; set; } = true;
     public string? GameLogPath { get; set; }
     public List<string>? GameLogPatterns { get; set; }

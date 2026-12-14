@@ -70,6 +70,8 @@ Format :
 
 Menu tray → *Dump débogage* : écrit sur le bureau le dernier JSON brut de `/map_obj.json` (`wtbr-dump-map_obj.json`) et un échantillon des dernières lignes lues du `game.log` (`wtbr-dump-gamelog.txt`) — utile pour compléter `brdb.json` et ajuster les patterns.
 
+Diagnostic en continu : `%APPDATA%\WTBrOverlay\log.txt` (démarrage, états de l'API, exceptions) et `%APPDATA%\WTBrOverlay\last-map_obj.json` (dernière réponse brute de l'API, écrasé à chaque requête réussie).
+
 ## Build
 
 Sous Windows, avec le SDK .NET 8 :
