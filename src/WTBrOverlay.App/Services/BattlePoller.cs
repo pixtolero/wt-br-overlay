@@ -71,6 +71,11 @@ public sealed class BattlePoller : IDisposable
                 _lastRawJson = snapshot.RawJson;
                 _lastSuccessUtc = DateTime.UtcNow;
                 var summary = BattleSummaryCalculator.Summarize(snapshot.Objects, _resolver);
+                if (!summary.HasData)
+                {
+                    summary.StatusDetail = $"API OK — {snapshot.Objects.Count} objets, 0 unité joueur";
+                }
+
                 if (summary.HasData != _lastHasData || summary.Players.Count != _lastPlayerCount)
                 {
                     Log.Info(summary.HasData
@@ -85,7 +90,12 @@ public sealed class BattlePoller : IDisposable
             }
             else if (Latest.HasData && (DateTime.UtcNow - _lastSuccessUtc).TotalSeconds > 5)
             {
-                Latest = BattleSummary.Empty;
+                Latest = new BattleSummary
+                {
+                    StatusDetail = $"Jeu injoignable — {_api.LastFailureReason ?? "raison inconnue"}",
+                };
+                _lastHasData = false;
+                _lastPlayerCount = -1;
                 Updated?.Invoke(Latest);
             }
         }

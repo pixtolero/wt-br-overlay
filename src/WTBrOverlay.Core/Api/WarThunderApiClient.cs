@@ -11,6 +11,8 @@ public sealed class WarThunderApiClient : IDisposable
 
     public string BaseUrl { get; }
 
+    public string? LastFailureReason { get; private set; }
+
     public WarThunderApiClient(string baseUrl = "http://127.0.0.1:8111")
     {
         BaseUrl = baseUrl.TrimEnd('/');
@@ -66,12 +68,14 @@ public sealed class WarThunderApiClient : IDisposable
         }
 
         _lastState = 1;
+        LastFailureReason = null;
         SaveRaw(raw);
         return new MapObjectSnapshot(objects, raw);
     }
 
     private void OnFailure(string reason)
     {
+        LastFailureReason = reason;
         if (_lastState != -1)
         {
             Log.Info($"API injoignable — {reason}");

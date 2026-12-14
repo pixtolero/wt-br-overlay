@@ -12,5 +12,8 @@ public sealed class BattleSummary
     public double? MaxBr { get; init; }
     public int UnknownCount { get; init; }
 
+    /// <summary>Human-readable reason when there is no data to show.</summary>
+    public string StatusDetail { get; set; } = "";
+
     public static BattleSummary Empty { get; } = new();
 }
