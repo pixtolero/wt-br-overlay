@@ -8,6 +8,7 @@ using WTBrOverlay.App.Services;
 using WTBrOverlay.App.ViewModels;
 using WTBrOverlay.App.Windows;
 using WTBrOverlay.Core.BattleRating;
+using WTBrOverlay.Core.Logging;
 using WTBrOverlay.Core.Models;
 using WTBrOverlay.Core.Settings;
 using WinForms = System.Windows.Forms;
@@ -55,12 +56,29 @@ public partial class MainWindow : Window
         _settings = SettingsStore.Load();
         Left = _settings.Left;
         Top = _settings.Top;
+        ClampToWorkArea();
+        Log.Info($"Fenêtre créée ({Left:0},{Top:0})");
         Opacity = Math.Clamp(_settings.Opacity, 0.2, 1.0);
+    }
+
+    private void ClampToWorkArea()
+    {
+        var area = SystemParameters.WorkArea;
+        if (double.IsNaN(Left) || Left < 0 || Left > area.Width - 100)
+        {
+            Left = 60;
+        }
+
+        if (double.IsNaN(Top) || Top < 0 || Top > area.Height - 100)
+        {
+            Top = 60;
+        }
     }
 
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        Log.Info("Initialisation : hotkeys, tray, poller");
         _source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
         _source?.AddHook(WndProc);
         RegisterHotkeys();
@@ -103,6 +121,7 @@ public partial class MainWindow : Window
         }
 
         _playersWindow?.Close();
+        Log.Info("Fermeture de l'application");
         base.OnClosed(e);
     }
 
@@ -205,9 +224,11 @@ public partial class MainWindow : Window
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
+            Log.Error("brdb.json illisible, base vide", e);
             db = new BrDatabase();
         }
 
+        Log.Info($"Base BR : {db.Classes.Count} classes, {db.Vehicles.Count} véhicules ({SettingsStore.ResolveBrDbPath()})");
         _poller = new BattlePoller(db, _settings, GameLogLocator.Detect(_settings.GameLogPath));
         _poller.Updated += OnSummaryUpdated;
     }
