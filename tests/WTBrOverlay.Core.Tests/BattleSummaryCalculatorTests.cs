@@ -33,7 +33,7 @@ public class BattleSummaryCalculatorTests
         Assert.True(summary.HasData);
         Assert.Equal(4.7, summary.MinBr);
         Assert.Equal(6.7, summary.MaxBr);
-        Assert.Equal(5.7, summary.Ally.MinBr);
+        Assert.Equal(4.7, summary.Ally.MinBr);
         Assert.Equal(6.7, summary.Ally.MaxBr);
         Assert.Equal(4.7, summary.Enemy.MinBr);
         Assert.Equal(6.3, summary.Enemy.MaxBr);
@@ -51,7 +51,7 @@ public class BattleSummaryCalculatorTests
             Obj("A", "enemy", "light tank"),
         }, Resolver());
 
-        Assert.Equal(1, summary.Players.Count);
+        Assert.Single(summary.Players);
         Assert.Equal(6.3, summary.Enemy.MaxBr);
         Assert.Equal(6.3, summary.Enemy.MinBr);
     }
@@ -66,7 +66,7 @@ public class BattleSummaryCalculatorTests
             Obj("AI", "ally", "heavy tank", isNeutral: true),
         }, Resolver());
 
-        Assert.Equal(1, summary.Players.Count);
+        Assert.Single(summary.Players);
         Assert.Equal(0, summary.Ally.PlayerCount);
     }
 

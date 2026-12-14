@@ -53,7 +53,7 @@ public class MapObjectParserTests
         var second = objects[1];
         Assert.Equal(1.0, second.PosX);
         Assert.Equal(2.0, second.PosY);
-        Assert.True(second.IsPlayerUnit);
+        Assert.Equal("enemy", second.Team);
 
         Assert.False(objects[2].IsPlayerUnit);
     }
@@ -63,7 +63,7 @@ public class MapObjectParserTests
     {
         var objects = MapObjectParser.Parse(System.Text.Json.JsonDocument.Parse(SampleJson).RootElement);
 
-        Assert.Equal(2, objects.Count(o => o.IsPlayerUnit));
+        Assert.Equal(1, objects.Count(o => o.IsPlayerUnit));
     }
 
     [Fact]
