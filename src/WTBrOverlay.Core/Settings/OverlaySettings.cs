@@ -13,6 +13,10 @@ public sealed class OverlaySettings
     public bool EnableGameLog { get; set; } = true;
     public string? GameLogPath { get; set; }
     public List<string>? GameLogPatterns { get; set; }
+    public double MonitorLeft { get; set; } = -1;
+    public double MonitorTop { get; set; } = -1;
+    public bool MonitorAutoPlace { get; set; } = true;
+    public bool MonitorOnStartup { get; set; } = false;
 }
 
 public static class SettingsStore
