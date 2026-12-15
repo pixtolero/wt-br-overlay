@@ -73,7 +73,12 @@ public sealed class BattlePoller : IDisposable
                 var summary = BattleSummaryCalculator.Summarize(snapshot.Objects, _resolver);
                 if (!summary.HasData)
                 {
-                    summary.StatusDetail = $"API OK — {snapshot.Objects.Count} objets, 0 unité joueur";
+                    var combos = snapshot.Objects
+                        .GroupBy(o => $"{o.Player}|{o.Color}|{o.Type}|{o.Icon}|{(string.IsNullOrWhiteSpace(o.Actor) ? "-" : o.Actor)}")
+                        .Select(g => Truncate($"{g.Key}×{g.Count()}", 70))
+                        .ToList();
+                    summary.StatusDetail = Truncate(
+                        $"0 joueur · {string.Join(" · ", combos.Take(3))}", 220);
                     LogReceivedCombinations(snapshot.Objects);
                 }
 
@@ -118,6 +123,8 @@ public sealed class BattlePoller : IDisposable
         _lastComboSignature = signature;
         Log.Info("Combinaisons reçues : " + signature);
     }
+
+    private static string Truncate(string s, int n) => s.Length <= n ? s : s[..n];
 
     public void Dispose()
     {

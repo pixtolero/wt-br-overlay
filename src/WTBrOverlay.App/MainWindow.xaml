@@ -15,7 +15,8 @@
                        Foreground="#FFF2F7FC" Margin="0,2,0,6" />
             <TextBlock Text="{Binding EnemyLine}" FontSize="13" Foreground="#FFFF9D87" Margin="0,1" />
             <TextBlock Text="{Binding AllyLine}" FontSize="13" Foreground="#FF8FC7FF" Margin="0,1" />
-            <TextBlock Text="{Binding StatusLine}" FontSize="10" Foreground="#FF66748A" Margin="0,6,0,0" />
+            <TextBlock Text="{Binding StatusLine}" FontSize="10" Foreground="#FF66748A" Margin="0,6,0,0"
+                       TextWrapping="Wrap" MaxWidth="246" />
         </StackPanel>
     </Border>
 </Window>
