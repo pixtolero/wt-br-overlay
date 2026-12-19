@@ -28,8 +28,19 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path publish/* -DestinationPath WTBrOverlay-win-x64.zip -Force
 
-      - name: Create GitHub release
+      - name: Create or update GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
-        run: gh release create "${{ github.ref_name }}" WTBrOverlay-win-x64.zip --title "${{ github.ref_name }}" --generate-notes --prerelease
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $repo = "${{ github.repository }}"
+
+          gh release view $tag --repo $repo 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title $tag --generate-notes --prerelease --repo $repo
+            if ($LASTEXITCODE -ne 0) { throw "Impossible de créer la release" }
+          }
+
+          gh release upload $tag WTBrOverlay-win-x64.zip --clobber --repo $repo
+          if ($LASTEXITCODE -ne 0) { throw "Impossible d'envoyer le ZIP" }
