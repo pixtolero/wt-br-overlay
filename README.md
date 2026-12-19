@@ -1,6 +1,6 @@
 # wt-br-overlay
 
-Overlay Windows pour **War Thunder** qui affiche en temps réel le **battle rating (BR) le plus haut et le plus bas** de la bataille en cours, en s'appuyant sur l'API locale du jeu (`http://localhost:8111`).
+Overlay Windows pour **War Thunder** qui affiche en temps réel le **battle rating (BR) le plus haut et le plus bas** de la bataille en cours, en s'appuyant sur l'API locale du jeu (`http://127.0.0.1:8111`).
 
 ![statut](https://img.shields.io/badge/plateforme-Windows%2010%2F11-blue) ![dotnet](https://img.shields.io/badge/.NET-8.0-purple)
 
@@ -49,10 +49,14 @@ Si tu as un second écran, tu peux garder War Thunder en **plein écran** sur le
   "Opacity": 1.0,
   "ShowWhenWaiting": true,
   "PollIntervalMs": 1000,
-  "ApiBaseUrl": "http://localhost:8111",
+  "ApiBaseUrl": "http://127.0.0.1:8111",
   "EnableGameLog": true,
   "GameLogPath": null,
-  "GameLogPatterns": null
+  "GameLogPatterns": null,
+  "MonitorLeft": -1,
+  "MonitorTop": -1,
+  "MonitorAutoPlace": true,
+  "MonitorOnStartup": false
 }
 ```
 
@@ -79,7 +83,7 @@ Format :
 
 Menu tray → *Dump débogage* : écrit sur le bureau le dernier JSON brut de `/map_obj.json` (`wtbr-dump-map_obj.json`) et un échantillon des dernières lignes lues du `game.log` (`wtbr-dump-gamelog.txt`) — utile pour compléter `brdb.json` et ajuster les patterns.
 
-Diagnostic en continu : `%APPDATA%\WTBrOverlay\log.txt` (démarrage, états de l'API, exceptions) et `%APPDATA%\WTBrOverlay\last-map_obj.json` (dernière réponse brute de l'API, écrasé à chaque requête réussie).
+Diagnostic en continu : `%APPDATA%\WTBrOverlay\log.txt` (limité à ~1 Mo, l'ancien contenu passe dans `log.old.txt`) (démarrage, états de l'API, exceptions) et `%APPDATA%\WTBrOverlay\last-map_obj.json` (dernière réponse brute de l'API, écrasé à chaque requête réussie).
 
 ## Build
 

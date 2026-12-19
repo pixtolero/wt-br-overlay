@@ -31,8 +31,16 @@ public partial class BattleMonitorWindow : Window
             return;
         }
 
-        if (_settings.MonitorLeft >= 0)
+        // (-1, -1) means "never saved"; other negative values are valid
+        // coordinates on a monitor left of / above the primary one.
+        var saved = !(_settings.MonitorLeft == -1 && _settings.MonitorTop == -1);
+        if (saved
+            && _settings.MonitorLeft >= SystemParameters.VirtualScreenLeft
+            && _settings.MonitorLeft <= SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 100
+            && _settings.MonitorTop >= SystemParameters.VirtualScreenTop
+            && _settings.MonitorTop <= SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 100)
         {
+            WindowStartupLocation = WindowStartupLocation.Manual;
             Left = _settings.MonitorLeft;
             Top = _settings.MonitorTop;
         }

@@ -39,10 +39,12 @@ jobs:
       - name: Create or update GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          REPO: ${{ github.repository }}
         shell: pwsh
         run: |
-          $tag = "${{ inputs.tag || github.ref_name }}"
-          $repo = "${{ github.repository }}"
+          $tag = $env:RELEASE_TAG
+          $repo = $env:REPO
 
           gh release view $tag --repo $repo 2>$null
           if ($LASTEXITCODE -ne 0) {

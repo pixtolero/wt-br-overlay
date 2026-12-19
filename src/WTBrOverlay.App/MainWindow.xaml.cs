@@ -71,13 +71,19 @@ public partial class MainWindow : Window
 
     private void ClampToWorkArea()
     {
-        var area = SystemParameters.WorkArea;
-        if (double.IsNaN(Left) || Left < 0 || Left > area.Width - 100)
+        // Use the whole virtual desktop: a monitor placed left of / above the
+        // primary one has negative coordinates, which are perfectly valid.
+        var vLeft = SystemParameters.VirtualScreenLeft;
+        var vTop = SystemParameters.VirtualScreenTop;
+        var vRight = vLeft + SystemParameters.VirtualScreenWidth;
+        var vBottom = vTop + SystemParameters.VirtualScreenHeight;
+
+        if (double.IsNaN(Left) || Left < vLeft || Left > vRight - 100)
         {
             Left = 60;
         }
 
-        if (double.IsNaN(Top) || Top < 0 || Top > area.Height - 100)
+        if (double.IsNaN(Top) || Top < vTop || Top > vBottom - 100)
         {
             Top = 60;
         }
@@ -174,8 +180,15 @@ public partial class MainWindow : Window
     private void RegisterHotkeys()
     {
         var hwnd = new WindowInteropHelper(this).Handle;
-        RegisterHotKey(hwnd, HotkeyToggle, MOD_CONTROL | MOD_ALT, VK_B);
-        RegisterHotKey(hwnd, HotkeyEdit, MOD_CONTROL | MOD_ALT, VK_E);
+        if (!RegisterHotKey(hwnd, HotkeyToggle, MOD_CONTROL | MOD_ALT, VK_B))
+        {
+            Log.Error($"Hotkey Ctrl+Alt+B indisponible (déjà utilisé ? code {Marshal.GetLastWin32Error()})");
+        }
+
+        if (!RegisterHotKey(hwnd, HotkeyEdit, MOD_CONTROL | MOD_ALT, VK_E))
+        {
+            Log.Error($"Hotkey Ctrl+Alt+E indisponible (déjà utilisé ? code {Marshal.GetLastWin32Error()})");
+        }
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -281,14 +294,16 @@ public partial class MainWindow : Window
 
     private void OnSummaryUpdated(BattleSummary summary)
     {
-        Dispatcher.Invoke(() =>
+        // BeginInvoke (not Invoke): the poller thread must never block on the UI
+        // thread, otherwise Dispose() on shutdown can stall waiting for it.
+        Dispatcher.BeginInvoke(new Action(() =>
         {
             _vm.Update(summary);
             Opacity = summary.HasData || _settings.ShowWhenWaiting
                 ? Math.Clamp(_settings.Opacity, 0.2, 1.0)
                 : 0.15;
             _monitor?.Vm.Update(summary);
-        });
+        }));
     }
 
     private void CreateTrayIcon()

@@ -62,8 +62,9 @@ public sealed class BattlePoller : IDisposable
             {
                 throw;
             }
-            catch (Exception)
+            catch (Exception e)
             {
+                Log.Error("Erreur inattendue lors de la récupération des données", e);
             }
 
             if (snapshot is not null)
