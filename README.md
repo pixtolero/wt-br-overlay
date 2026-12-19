@@ -24,10 +24,19 @@ La table `vehicles` livrée est un exemple minuscule : utilise le dump de débog
 
 ## Utilisation
 
-- L'overlay apparaît dès qu'une bataille est active (le jeu doit être lancé en mode fenêtré ou fenêtré sans bordure pour un affichage fiable au-dessus du jeu).
+- L'overlay apparaît dès qu'une bataille est active.
+- **Affichage plein écran** : un overlay externe ne peut pas passer au-dessus d'un plein écran *exclusif* (réservé au jeu). Dans les options graphiques de War Thunder, choisir **« Fenêtré sans bordure »** — visuellement identique — pour que l'overlay s'affiche par-dessus. L'app ré-asserte son statut topmost toutes les 2 secondes pour rester au-dessus du jeu.
 - `Ctrl+Alt+B` : afficher / masquer l'overlay.
 - `Ctrl+Alt+E` : mode déplacement (l'overlay devient cliquable et déplaçable, bordure orange).
-- Icône tray : liste des joueurs (BR par joueur), dump de débogage, quitter.
+- Icône tray : moniteur, dump de débogage, quitter.
+
+### Moniteur sur second écran
+
+Si tu as un second écran, tu peux garder War Thunder en **plein écran** sur le premier et afficher l'app en fenêtre normale sur le second :
+
+- menu tray → **« Moniteur 2e écran (BR en direct) »** : fenêtre avec BR min/max en grand et la liste live des joueurs (BR, camp, pseudo, classe) ;
+- par défaut elle se place automatiquement sur le premier écran non principal ; « Ouvrir le moniteur au démarrage (si 2e écran) » l'ouvre automatiquement au lancement ;
+- sa position est mémorisée (`MonitorLeft`/`MonitorTop` dans les réglages, ou `MonitorAutoPlace: false` pour la placer toi-même).
 
 ## Réglages
 

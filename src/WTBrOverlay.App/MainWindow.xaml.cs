@@ -12,7 +12,6 @@ using WTBrOverlay.Core.Logging;
 using WTBrOverlay.Core.Models;
 using WTBrOverlay.Core.Settings;
 using WinForms = System.Windows.Forms;
-
 namespace WTBrOverlay.App;
 
 public partial class MainWindow : Window
@@ -40,12 +39,21 @@ public partial class MainWindow : Window
     [DllImport("user32.dll")]
     private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
+
+    private static readonly IntPtr HwndTopmost = new(-1);
+    private const uint SwpNoSize = 0x1;
+    private const uint SwpNoMove = 0x2;
+    private const uint SwpNoActivate = 0x10;
+
     private readonly OverlayViewModel _vm = new();
     private readonly OverlaySettings _settings;
     private BattlePoller? _poller;
     private WinForms.NotifyIcon? _tray;
     private HwndSource? _source;
-    private PlayersWindow? _playersWindow;
+    private BattleMonitorWindow? _monitor;
+    private System.Windows.Threading.DispatcherTimer? _topmostTimer;
     private bool _editMode;
     private bool _overlayVisible = true;
 
@@ -83,8 +91,13 @@ public partial class MainWindow : Window
         _source?.AddHook(WndProc);
         RegisterHotkeys();
         ApplyClickThrough(true);
+        StartTopmostKeepAlive();
         StartPoller();
         CreateTrayIcon();
+        if (_settings.MonitorOnStartup && WinForms.Screen.AllScreens.Length > 1)
+        {
+            ShowMonitor();
+        }
     }
 
     protected override void OnClosed(EventArgs e)
@@ -120,9 +133,42 @@ public partial class MainWindow : Window
             _tray = null;
         }
 
-        _playersWindow?.Close();
+        _topmostTimer?.Stop();
+        _topmostTimer = null;
+
+        _monitor?.Close();
         Log.Info("Fermeture de l'application");
         base.OnClosed(e);
+    }
+
+    /// <summary>
+    /// Fullscreen (borderless) games can demote foreign topmost windows;
+    /// re-assert HWND_TOPMOST periodically so the overlay stays on top.
+    /// </summary>
+    private void StartTopmostKeepAlive()
+    {
+        _topmostTimer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(2),
+        };
+        _topmostTimer.Tick += (_, _) => ReassertTopmost();
+        _topmostTimer.Start();
+    }
+
+    private void ReassertTopmost()
+    {
+        if (!_overlayVisible)
+        {
+            return;
+        }
+
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        SetWindowPos(hwnd, HwndTopmost, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate);
     }
 
     private void RegisterHotkeys()
@@ -241,7 +287,7 @@ public partial class MainWindow : Window
             Opacity = summary.HasData || _settings.ShowWhenWaiting
                 ? Math.Clamp(_settings.Opacity, 0.2, 1.0)
                 : 0.15;
-            _playersWindow?.Update(summary);
+            _monitor?.Vm.Update(summary);
         });
     }
 
@@ -251,7 +297,18 @@ public partial class MainWindow : Window
         menu.Items.Add("Afficher / masquer (Ctrl+Alt+B)", null, (_, _) => Dispatcher.Invoke(ToggleOverlay));
         menu.Items.Add("Mode déplacement (Ctrl+Alt+E)", null, (_, _) => Dispatcher.Invoke(ToggleEditMode));
         menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add("Liste des joueurs", null, (_, _) => Dispatcher.Invoke(ShowPlayers));
+        menu.Items.Add("Moniteur 2e écran (BR en direct)", null, (_, _) => Dispatcher.Invoke(ShowMonitor));
+        var autoOpen = new WinForms.ToolStripMenuItem("Ouvrir le moniteur au démarrage (si 2e écran)")
+        {
+            CheckOnClick = true,
+            Checked = _settings.MonitorOnStartup,
+        };
+        autoOpen.Click += (_, _) =>
+        {
+            _settings.MonitorOnStartup = autoOpen.Checked;
+            SettingsStore.Save(_settings);
+        };
+        menu.Items.Add(autoOpen);
         menu.Items.Add("Dump débogage (bureau)", null, (_, _) => Dispatcher.Invoke(DumpDebug));
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("Quitter", null, (_, _) => Dispatcher.Invoke(Close));
@@ -266,16 +323,17 @@ public partial class MainWindow : Window
         _tray.DoubleClick += (_, _) => Dispatcher.Invoke(ToggleOverlay);
     }
 
-    private void ShowPlayers()
+    private void ShowMonitor()
     {
-        if (_playersWindow is null)
+        if (_monitor is null)
         {
-            _playersWindow = new PlayersWindow();
-            _playersWindow.Update(_poller?.Latest ?? BattleSummary.Empty);
+            _monitor = new BattleMonitorWindow(_settings);
+            _monitor.Vm.Update(_poller?.Latest ?? BattleSummary.Empty);
+            _monitor.Closed += (_, _) => _monitor = null;
         }
 
-        _playersWindow.Show();
-        _playersWindow.Activate();
+        _monitor.Show();
+        _monitor.Activate();
     }
 
     private void DumpDebug()
