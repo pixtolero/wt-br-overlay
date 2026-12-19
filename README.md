@@ -79,6 +79,18 @@ Format :
 }
 ```
 
+### Générer `brdb.json` depuis WarThunder-Vehicles-API
+
+Le script `tools/generate_brdb.py` remplit la table `vehicles` (BR exact par identifiant) à partir de [WarThunder-Vehicles-API](https://github.com/Sgambe33/WarThunder-Vehicles-API) (données issues de datamines, licence GPL-3.0, quota de 10 000 requêtes / 72 h : télécharge une seule fois) :
+
+```bash
+python tools/generate_brdb.py --input vehicles.json            # export déjà téléchargé
+python tools/generate_brdb.py --url https://wtvehiclesapi.duckdns.org/<endpoint-liste>
+python tools/generate_brdb.py --input vehicles.json --mode arcade   # realistic (défaut) | arcade | simulator
+```
+
+Les `classes` existantes sont conservées (min/max recalculés, `typical` gardé) ; les `vehicle_type` sans classe correspondante sont listés pour que tu les ajoutes. Les identifiants de l'API doivent correspondre à ceux émis par `game.log` : vérifie-le avec le dump de débogage.
+
 ## Dump de débogage
 
 Menu tray → *Dump débogage* : écrit sur le bureau le dernier JSON brut de `/map_obj.json` (`wtbr-dump-map_obj.json`) et un échantillon des dernières lignes lues du `game.log` (`wtbr-dump-gamelog.txt`) — utile pour compléter `brdb.json` et ajuster les patterns.
