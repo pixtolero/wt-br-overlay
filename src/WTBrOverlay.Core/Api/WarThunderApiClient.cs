@@ -42,6 +42,12 @@ public sealed class WarThunderApiClient : IDisposable
 
             raw = await resp.Content.ReadAsStringAsync(ct);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Cancellation requested by the caller is a control-flow signal,
+            // not a network failure. Let the polling loop shut down promptly.
+            throw;
+        }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException)
         {
             OnFailure($"{e.GetType().Name}: {Truncate(e.Message, 160)}");
