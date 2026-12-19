@@ -85,6 +85,25 @@ public class BattleSummaryCalculatorTests
     }
 
     [Fact]
+    public void Falls_back_to_units_when_no_actor_is_present()
+    {
+        var summary = BattleSummaryCalculator.Summarize(new[]
+        {
+            new MapObject { Id = 1, Type = "ground_model", Icon = "HeavyTank", Color = "#fa0C00" },
+            new MapObject { Id = 2, Type = "ground_model", Icon = "LightTank", Color = "#174DFF" },
+            new MapObject { Id = 3, Type = "airfield", Icon = "none", Color = "#fa0C00" },
+        }, Resolver());
+
+        Assert.True(summary.HasData);
+        Assert.True(summary.UnitMode);
+        Assert.Equal(2, summary.Players.Count);
+        Assert.Equal(6.7, summary.MaxBr);
+        Assert.Equal(4.7, summary.MinBr);
+        Assert.Equal(1, summary.Enemy.PlayerCount);
+        Assert.Equal(1, summary.Ally.PlayerCount);
+    }
+
+    [Fact]
     public void Empty_input_has_no_data()
     {
         var summary = BattleSummaryCalculator.Summarize([], Resolver());

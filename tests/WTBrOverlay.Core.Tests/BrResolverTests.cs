@@ -58,6 +58,15 @@ public class BrResolverTests
     }
 
     [Fact]
+    public void Resolves_class_from_camelcase_icon()
+    {
+        var estimate = Db().Resolve("ground_model", "HeavyTank");
+
+        Assert.True(estimate.IsKnown);
+        Assert.Equal(6.7, estimate.Typical);
+    }
+
+    [Fact]
     public void Unknown_unit_yields_unknown_estimate()
     {
         var estimate = Db().Resolve("hovercraft", "");

@@ -13,6 +13,10 @@ public class MapObjectTests
     [InlineData("", "blue", "ally")]
     [InlineData("", "green", "ally")]
     [InlineData("", "red", "enemy")]
+    [InlineData("", "#fa0C00", "enemy")]
+    [InlineData("", "#174DFF", "ally")]
+    [InlineData("", "#00FF00", "ally")]
+    [InlineData("", "#AAFF0000", "enemy")]
     [InlineData("neutral", "", "neutral")]
     [InlineData("", "", "unknown")]
     public void Team_is_resolved_from_player_then_color(string player, string color, string expected)

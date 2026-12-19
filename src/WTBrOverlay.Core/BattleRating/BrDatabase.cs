@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using WTBrOverlay.Core.Models;
 
 namespace WTBrOverlay.Core.BattleRating;
@@ -111,31 +112,58 @@ public sealed class BrDatabase
             key = Normalize(icon);
         }
 
-        if (key.Length > 0)
+        var viaClass = LookupClass(key, unitType);
+        if (viaClass.IsKnown)
         {
-            if (Classes.TryGetValue(key, out var exact))
-            {
-                return FromClass(exact, unitType);
-            }
+            return viaClass;
+        }
 
-            var partial = Classes
-                .Where(kv => kv.Key.Length >= 3 && key.Contains(kv.Key))
-                .OrderByDescending(kv => kv.Key.Length)
-                .FirstOrDefault();
-            if (partial.Key is not null)
+        var iconKey = Normalize(icon);
+        if (iconKey.Length > 0 && iconKey != key)
+        {
+            viaClass = LookupClass(iconKey, unitType);
+            if (viaClass.IsKnown)
             {
-                return FromClass(partial.Value, unitType);
+                return viaClass;
             }
         }
 
         return BrEstimate.Unknown;
     }
 
+    private BrEstimate LookupClass(string key, string label)
+    {
+        if (key.Length == 0)
+        {
+            return BrEstimate.Unknown;
+        }
+
+        if (Classes.TryGetValue(key, out var exact))
+        {
+            return FromClass(exact, label);
+        }
+
+        var partial = Classes
+            .Where(kv => kv.Key.Length >= 3 && key.Contains(kv.Key))
+            .OrderByDescending(kv => kv.Key.Length)
+            .FirstOrDefault();
+        return partial.Key is not null ? FromClass(partial.Value, label) : BrEstimate.Unknown;
+    }
+
     private static BrEstimate FromClass(BrClassEntry c, string label) =>
         new(c.Typical, c.Min, c.Max, BrSource.Class, label);
 
-    internal static string Normalize(string s) =>
-        (s ?? "").Trim().ToLowerInvariant().Replace("icon:", " ").Replace('_', ' ');
+    internal static string Normalize(string s)
+    {
+        var trimmed = (s ?? "").Trim();
+        if (trimmed.StartsWith("icon:", StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = trimmed[5..];
+        }
+
+        trimmed = Regex.Replace(trimmed, "(?<=[a-z0-9])(?=[A-Z])", " ");
+        return trimmed.ToLowerInvariant().Replace('_', ' ').Trim();
+    }
 
     private static double GetDouble(JsonElement el, string name, double fallback) =>
         el.TryGetProperty(name, out var v) && v.TryGetDouble(out var d) ? d : fallback;

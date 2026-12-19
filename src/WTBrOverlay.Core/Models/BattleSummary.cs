@@ -15,5 +15,8 @@ public sealed class BattleSummary
     /// <summary>Human-readable reason when there is no data to show.</summary>
     public string StatusDetail { get; set; } = "";
 
+    /// <summary>True when the client does not report actor names and BRs are computed per unit.</summary>
+    public bool UnitMode { get; init; }
+
     public static BattleSummary Empty { get; } = new();
 }

@@ -36,7 +36,13 @@ public sealed class BattleMonitorViewModel : ViewModelBase
         EnemyLine = $"Ennemis  {Fmt(s.Enemy.MinBr)} – {Fmt(s.Enemy.MaxBr)}  ({s.Enemy.PlayerCount})";
         AllyLine = $"Alliés  {Fmt(s.Ally.MinBr)} – {Fmt(s.Ally.MaxBr)}  ({s.Ally.PlayerCount})";
 
-        var parts = new List<string> { $"{s.Players.Count} joueur{(s.Players.Count > 1 ? "s" : "")}" };
+        var noun = s.UnitMode ? "unité" : "joueur";
+        var parts = new List<string> { $"{s.Players.Count} {noun}{(s.Players.Count > 1 ? "s" : "")}" };
+        if (s.UnitMode)
+        {
+            parts.Add("pseudos indisponibles");
+        }
+
         if (s.UnknownCount > 0)
         {
             parts.Add($"{s.UnknownCount} BR inconnu{(s.UnknownCount > 1 ? "s" : "")}");

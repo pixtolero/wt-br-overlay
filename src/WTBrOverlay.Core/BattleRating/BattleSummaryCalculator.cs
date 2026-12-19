@@ -6,22 +6,31 @@ public static class BattleSummaryCalculator
 {
     public static BattleSummary Summarize(IReadOnlyList<MapObject> objects, BrResolver resolver)
     {
+        var units = objects.Where(o => o.IsPlayerUnit).ToList();
+        var unitMode = false;
+        if (units.Count == 0)
+        {
+            units = objects.Where(o => o.IsTeamUnit).ToList();
+            unitMode = units.Count > 0;
+        }
+
         var best = new Dictionary<(string Team, string Actor), PlayerRating>();
 
-        foreach (var o in objects)
+        foreach (var o in units)
         {
-            if (!o.IsPlayerUnit)
+            var estimate = resolver.ResolveFor(o);
+            var actor = o.Actor.Trim();
+            if (actor.Length == 0)
             {
-                continue;
+                actor = o.Id is long id ? $"#{id}" : $"#{o.GetHashCode()}";
             }
 
-            var estimate = resolver.ResolveFor(o);
-            var key = (Team: o.Team, Actor: o.Actor.Trim());
+            var key = (Team: o.Team, Actor: actor);
             if (!best.TryGetValue(key, out var prev) || IsBetter(estimate, prev.Estimate))
             {
                 best[key] = new PlayerRating
                 {
-                    Actor = key.Actor,
+                    Actor = actor,
                     Team = key.Team,
                     UnitType = Describe(o),
                     Estimate = estimate,
@@ -57,6 +66,7 @@ public static class BattleSummaryCalculator
             MinBr = min,
             MaxBr = max,
             UnknownCount = players.Count(p => !p.Estimate.IsKnown),
+            UnitMode = unitMode,
         };
     }
 
