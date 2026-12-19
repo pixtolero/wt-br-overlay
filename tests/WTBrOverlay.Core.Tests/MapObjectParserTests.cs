@@ -75,12 +75,16 @@ public class MapObjectParserTests
         Assert.Empty(objects);
     }
 
-    [Fact]
-    public void TryParse_accepts_valid_json_object_with_no_units()
+    [Theory]
+    [InlineData("{\"status\":\"unavailable\"}")]
+    [InlineData("\"unavailable\"")]
+    [InlineData("123")]
+    [InlineData("null")]
+    public void TryParse_rejects_valid_json_with_non_array_root(string json)
     {
-        var ok = MapObjectParser.TryParse("{\"status\":\"unavailable\"}", out var objects);
+        var ok = MapObjectParser.TryParse(json, out var objects);
 
-        Assert.True(ok);
+        Assert.False(ok);
         Assert.Empty(objects);
     }
 
@@ -91,5 +95,14 @@ public class MapObjectParserTests
 
         Assert.True(ok);
         Assert.Empty(objects);
+    }
+
+    [Fact]
+    public void TryParse_accepts_array_with_objects()
+    {
+        var ok = MapObjectParser.TryParse(SampleJson, out var objects);
+
+        Assert.True(ok);
+        Assert.Equal(3, objects.Count);
     }
 }

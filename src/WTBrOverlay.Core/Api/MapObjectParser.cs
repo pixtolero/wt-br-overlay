@@ -16,6 +16,14 @@ public static class MapObjectParser
         try
         {
             using var doc = JsonDocument.Parse(json);
+            // The local map API contract is a JSON array. A different valid
+            // JSON root (object, string, number, etc.) is an invalid response,
+            // not a successful empty map.
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+            {
+                return false;
+            }
+
             objects = Parse(doc.RootElement);
             return true;
         }
